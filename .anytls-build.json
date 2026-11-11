@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "MetaCubeX/mihomo",
+  "upstream_tag": "v1.19.34",
+  "upstream_sha": "0455d0d28c4526937380505153e65a843d8612e8",
+  "anytls_reality": true,
+  "automation_sha": "b7a20d603db37f1e90c0515cc2976a4ed8ab4e65",
+  "runtime_update_repository": "aldington-david/mihomo",
+  "source_fingerprint": "d1ac719095fae209da84dec49c3c871e90e16b68a2393ee2e20408dbce4b1c48"
+}

@@ -1,20 +1,20 @@
 name: Test
+
 on:
   push:
+    branches:
+      - '**'
     paths-ignore:
-      - "docs/**"
-      - "README.md"
-      - ".github/ISSUE_TEMPLATE/**"
-    branches:
-      - Alpha
-    tags:
-      - "v*"
+      - 'README.md'
+      - 'LICENSE'
   pull_request:
-    branches:
-      - Alpha
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
 
 jobs:
   test:
+    name: Test
     strategy:
       matrix:
         os:
@@ -25,6 +25,7 @@ jobs:
           - 'windows-11-arm' # arm64 windows
           - 'macos-26-intel' # amd64 macos
         go-version:
+          - '1.27'
           - '1.26'
           - '1.25'
           - '1.24'
@@ -42,30 +43,14 @@ jobs:
       GOTOOLCHAIN: local
       # Fix mingw trying to be smart and converting paths https://github.com/moby/moby/issues/24029#issuecomment-250412919
       MSYS_NO_PATHCONV: true
-      # Skip mihomo inbound interop test
-      SKIP_INTEROP_TEST: 1
-    steps:
-      - uses: actions/checkout@v6
 
-      - name: Set up Go
-        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
         with:
-          go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
           go-version: ${{ matrix.go-version }}
 
-      - name: Verify Go installation
-        run: go version
-
-      - name: Verify Go env
-        run: go env
-
-      - name: Remove inbound test for macOS
-        if: ${{ runner.os == 'macOS' }}
-        run: |
-          rm -rf listener/inbound/*_test.go
-
       - name: Test
-        run: go test ./... -v -count=1
-
-      - name: Test with tag with_gvisor
-        run: go test ./... -v -count=1 -tags "with_gvisor"
+        run: go test -v

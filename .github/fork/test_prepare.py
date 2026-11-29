@@ -1,12 +1,51 @@
 import base64
 import copy
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 from prepare import (SOURCE_INPUTS, UPSTREAM, CORE_REVISION, asset_names, check_existing_source,
                      check_published_assets, release_by_tag, release_tag, source_fingerprint, stable_tag)
+from prepare import prepare_tfo, TFO_MODULE
+
+
+class TFOMaterializationTest(unittest.TestCase):
+    def test_patch_is_applied_to_a_writable_copy_of_the_verified_cache(self):
+        with tempfile.TemporaryDirectory(prefix="tfo-copy-test-") as directory:
+            root = Path(directory)
+            source, cache = root / "source", root / "cache"
+            source.mkdir()
+            cache.mkdir()
+            version = "v0.0.0-20261026151606-08d83ec08c84"
+            (source / "go.mod").write_text(f"module example\nrequire (\n\t{TFO_MODULE} {version}\n)\n")
+            (source / "go.sum").write_text(f"{TFO_MODULE} {version} h1:module\n{TFO_MODULE} {version}/go.mod h1:mod\n")
+            original = ('package tfo\n\nfunc check() {\n\t\t}\n\n\t\tif err != nil {\n'
+                        '\t\t\tif fallback && errors.Is(err, ErrUnsupported) {\n'
+                        '\t\t\t\tcanFallback = true\n\t\t\t}\n'
+                        '\t\t\treturn wrapSyscallError("setsockopt(TCP_FASTOPEN_CONNECT)", err)\n\t\t}\n}\n')
+            (cache / "tfo_linux.go").write_text(original, newline="\n")
+            (cache / "go.mod").write_text(f"module {TFO_MODULE}\n")
+            cache.chmod(0o555)
+            actual_command = subprocess.check_output
+
+            def command(args, **kwargs):
+                if args[:3] == ["go", "mod", "download"]:
+                    return json.dumps({"Dir": str(cache), "Sum": "h1:module", "GoModSum": "h1:mod"})
+                return actual_command(args, **kwargs)
+
+            try:
+                with patch("prepare.subprocess.check_output", side_effect=command):
+                    record = prepare_tfo(Path(__file__).resolve().parents[2], source)
+                self.assertEqual(record["version"], version)
+                self.assertEqual((cache / "tfo_linux.go").read_text(), original)
+                self.assertIn("syscall.ENOPROTOOPT", (source / "third_party/tfo-go/tfo_linux.go").read_text())
+                self.assertIn(f"replace {TFO_MODULE} => ./third_party/tfo-go", (source / "go.mod").read_text())
+                self.assertTrue(os.access(source / "third_party/tfo-go", os.W_OK))
+            finally:
+                cache.chmod(0o755)
 
 
 class DraftReleaseTest(unittest.TestCase):

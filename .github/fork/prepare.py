@@ -130,6 +130,7 @@ def prepare_tfo(control, source):
             raise ValueError("Downloaded tfo-go differs from upstream go.sum")
     target = source / "third_party/tfo-go"
     shutil.copytree(module["Dir"], target, copy_function=shutil.copyfile)
+    target.chmod(0o755)  # Go's module-cache directories are read-only.
     for option in (("--check",), ()):
         git("apply", *option, "--directory=third_party/tfo-go", str(control / ".github/fork/tfo-go.patch"), cwd=source)
     replacement = f"replace {TFO_MODULE} => ./third_party/tfo-go"

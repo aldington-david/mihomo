@@ -100,3 +100,14 @@ index 0afa94a..a84246d 100644
  	default:
  		// mihomo-linux-386
  		// mihomo-linux-mips64
+diff --git a/component/dialer/tfo.go b/component/dialer/tfo.go
+--- a/component/dialer/tfo.go
++++ b/component/dialer/tfo.go
+@@ -127,6 +127,6 @@ func (c *tfoConn) WriterReplaceable() bool {
+ func dialTFO(ctx context.Context, netDialer net.Dialer, network, address string) (net.Conn, error) {
+ 	ctx, cancel := context.WithTimeout(context.Background(), DefaultTCPTimeout)
+-	dialer := tfo.Dialer{Dialer: netDialer, DisableTFO: false}
++	dialer := tfo.Dialer{Dialer: netDialer, DisableTFO: false, Fallback: true}
+ 	return &tfoConn{
+ 		dialed: make(chan bool, 1),
+ 		cancel: cancel,

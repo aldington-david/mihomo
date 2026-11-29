@@ -28,9 +28,13 @@ jobs:
     outputs:
       needed: ${{ steps.source.outputs.needed }}
       tag: ${{ steps.source.outputs.tag }}
+      upstream_tag: ${{ steps.source.outputs.upstream_tag }}
       sha: ${{ steps.source.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.0'
       - name: Check release selection logic
         run: python3 .github/fork/test_prepare.py
       - name: Synchronize official release and apply the audited patch
@@ -78,6 +82,15 @@ jobs:
           GOTOOLCHAIN: local
           CGO_ENABLED: '0'
         run: go test ./adapter/outbound ./component/updater -run 'TestAnyTLSReality|TestForkReleaseSource' -count=1 -timeout=120s
+      - name: Verify TCP Fast Open capability fallback
+        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
+        env:
+          GOTOOLCHAIN: local
+          CGO_ENABLED: '0'
+        run: |
+          sudo sysctl -w net.ipv4.tcp_fastopen=3
+          go test ./component/dialer -run '^TestTFOFallback' -count=1 -v -timeout=120s
+          go -C third_party/tfo-go test ./... -count=1 -timeout=120s
       - name: Build and pack
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
@@ -137,14 +150,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
           LABEL: ${{ matrix.label }}
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.upstream_tag }}
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force logs,artifacts/official | Out-Null
           Expand-Archive "artifacts/downloaded/mihomo-windows-$env:LABEL-$env:TAG.zip" artifacts/patched
           Copy-Item artifacts/patched/*.exe artifacts/mihomo-anytls-reality.exe
-          gh release download $env:TAG --repo MetaCubeX/mihomo --pattern "mihomo-windows-amd64-compatible-$env:TAG.zip" --dir artifacts/official
+          gh release download $env:UPSTREAM_TAG --repo MetaCubeX/mihomo --pattern "mihomo-windows-amd64-compatible-$env:UPSTREAM_TAG.zip" --dir artifacts/official
           if ($LASTEXITCODE -ne 0) { throw 'Official comparison download failed' }
-          Expand-Archive "artifacts/official/mihomo-windows-amd64-compatible-$env:TAG.zip" artifacts/official/extracted
+          Expand-Archive "artifacts/official/mihomo-windows-amd64-compatible-$env:UPSTREAM_TAG.zip" artifacts/official/extracted
           Copy-Item artifacts/official/extracted/*.exe artifacts/mihomo-official.exe
       - name: Verify REALITY, TCP, UDP and negative authentication controls
         working-directory: tests/cli

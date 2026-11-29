@@ -23,8 +23,9 @@ for path in sorted(dist.iterdir()):
         raise RuntimeError("Empty asset: " + path.name)
     checksums.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name)
 (dist / "sha256sum.txt").write_text("\n".join(checksums) + "\n")
-notes = (f"Custom AnyTLS + REALITY core based on {record['upstream_repository']} {tag}.\n\n"
+notes = (f"Custom AnyTLS + REALITY core based on {record['upstream_repository']} {record['upstream_tag']} (fork revision {record['core_revision']}).\n\n"
          f"Upstream commit: `{record['upstream_sha']}`\nPatched source: `{sha}`\n\n"
+         "TCP Fast Open automatically falls back to the legacy Linux interface or ordinary TCP when the local interface is unsupported. "
          "TCP/UDP loopback integration and negative authentication checks passed. "
          "Windows go120 assets retain Windows 7's Go 1.20 baseline; OS execution was not tested on Windows 7. "
          "Clients must download only from this fork. This is not an upstream official build.\n")

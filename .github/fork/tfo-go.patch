@@ -1,0 +1,12 @@
+diff --git a/tfo_linux.go b/tfo_linux.go
+--- a/tfo_linux.go
++++ b/tfo_linux.go
+@@ -65,7 +65,7 @@ func (d *Dialer) dialTFO(ctx context.Context, network, address string, b []byte) (*ne
+ 		}
+ 
+ 		if err != nil {
+-			if fallback && errors.Is(err, ErrUnsupported) {
++			if fallback && (errors.Is(err, ErrUnsupported) || errors.Is(err, syscall.ENOPROTOOPT)) {
+ 				canFallback = true
+ 			}
+ 			return wrapSyscallError("setsockopt(TCP_FASTOPEN_CONNECT)", err)

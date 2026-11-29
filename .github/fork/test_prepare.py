@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
-from prepare import (SOURCE_INPUTS, UPSTREAM, asset_names, check_existing_source,
-                     check_published_assets, release_by_tag, source_fingerprint, stable_tag)
+from prepare import (SOURCE_INPUTS, UPSTREAM, CORE_REVISION, asset_names, check_existing_source,
+                     check_published_assets, release_by_tag, release_tag, source_fingerprint, stable_tag)
 
 
 class DraftReleaseTest(unittest.TestCase):
@@ -28,6 +28,12 @@ class DraftReleaseTest(unittest.TestCase):
 
 
 class StableReleaseTest(unittest.TestCase):
+    def test_fork_revision_is_distinct_from_official_tag(self):
+        self.assertEqual(release_tag("v1.19.34"), "v1.19.34-r1")
+        self.assertIn("mihomo-linux-arm64-v1.19.34-r1.gz", asset_names("v1.19.34-r1"))
+        with self.assertRaises(ValueError):
+            stable_tag({"tag_name": "v1.19.34-r1"})
+
     def test_only_published_stable_tags(self):
         self.assertEqual(stable_tag({"tag_name": "v1.19.32"}), "v1.19.32")
         for invalid in [None, {"tag_name": "v1.19.32", "draft": True},
@@ -68,7 +74,9 @@ class ExistingSourceTest(unittest.TestCase):
         self.record = {"upstream_repository": UPSTREAM, "upstream_tag": self.tag,
                        "upstream_sha": "b" * 40, "anytls_reality": True,
                        "runtime_update_repository": self.repository,
-                       "source_fingerprint": self.fingerprint}
+                       "source_fingerprint": self.fingerprint,
+                       "release_tag": release_tag(self.tag), "core_revision": CORE_REVISION,
+                       "tfo_fallback": True}
 
     def check(self, record):
         contents = {"encoding": "base64", "content": base64.encodebytes(

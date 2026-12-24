@@ -1,0 +1,19 @@
+{
+  "upstream_repository": "MetaCubeX/mihomo",
+  "upstream_tag": "v1.19.36",
+  "upstream_sha": "d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0",
+  "anytls_reality": true,
+  "automation_sha": "0c56bebc819965c2162cc1740ab20a778eeaee86",
+  "runtime_update_repository": "aldington-david/mihomo",
+  "source_fingerprint": "d538c2a8ba1acab69fa886c7137e30aa5fd0d37f12a639543989a816feaf8287",
+  "release_tag": "v1.19.36-r1",
+  "core_revision": 1,
+  "tfo_fallback": true,
+  "tfo_dependency": {
+    "module": "github.com/metacubex/tfo-go",
+    "version": "v0.0.0-20261223020103-e3b22b78be54",
+    "sum": "h1:q2YKMXxFNHbdlhKW1M53j/YOcDqIkzgKjNco41gtKco=",
+    "go_mod_sum": "h1:l9oLnLoEXyGZ5RVLsh7QCC5XsouTUyKk4F2nLm2DHLw=",
+    "directory": "third_party/tfo-go"
+  }
+}
